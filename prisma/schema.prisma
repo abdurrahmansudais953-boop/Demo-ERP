@@ -1,0 +1,632 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// Seluruh kolom uang bertipe BigInt dalam satuan rupiah utuh.
+// Kolom kontak, telepon, email, dan alamat pemasok/pelanggan berisi teks terenkripsi.
+
+enum Peran {
+  PEMILIK
+  GUDANG
+  PENJUALAN
+  KEUANGAN
+}
+
+enum JenisPergerakan {
+  MASUK
+  KELUAR
+  PINDAH_MASUK
+  PINDAH_KELUAR
+  PENYESUAIAN
+}
+
+enum StatusPesananBeli {
+  DRAF
+  MENUNGGU_PERSETUJUAN
+  DISETUJUI
+  DITERIMA_SEBAGIAN
+  SELESAI
+  DITOLAK
+  DIBATALKAN
+}
+
+enum StatusPenawaran {
+  DRAF
+  TERKIRIM
+  JADI_PESANAN
+  DIBATALKAN
+}
+
+enum StatusPesananJual {
+  DRAF
+  DITAHAN
+  DISETUJUI
+  DIKIRIM_SEBAGIAN
+  SELESAI
+  DIBATALKAN
+}
+
+enum StatusDokumen {
+  DISAHKAN
+  DIBATALKAN
+}
+
+enum StatusBayar {
+  BELUM_DIBAYAR
+  DIBAYAR_SEBAGIAN
+  LUNAS
+  DIBATALKAN
+}
+
+enum StatusOpname {
+  DRAF
+  MENUNGGU_PERSETUJUAN
+  DISETUJUI
+  DITOLAK
+}
+
+enum ArahKas {
+  MASUK
+  KELUAR
+}
+
+enum MetodeBayar {
+  TUNAI
+  TRANSFER
+}
+
+model Pengguna {
+  id           String   @id @default(cuid())
+  nama         String
+  namaPengguna String   @unique
+  sandiHash    String
+  peran        Peran
+  aktif        Boolean  @default(true)
+  dibuatPada   DateTime @default(now()) @db.Timestamptz(3)
+
+  sesi              Sesi[]
+  pergerakan        PergerakanStok[]
+  pesananBeli       PesananBeli[]    @relation("pembuatPesananBeli")
+  pesananBeliSetuju PesananBeli[]    @relation("penyetujuPesananBeli")
+  penerimaan        Penerimaan[]
+  penawaran         Penawaran[]
+  pesananJual       PesananJual[]
+  suratJalan        SuratJalan[]
+  tagihan           Tagihan[]
+  pembayaran        Pembayaran[]
+  kas               Kas[]
+  opname            StokOpname[]     @relation("pembuatOpname")
+  opnameSetuju      StokOpname[]     @relation("penyetujuOpname")
+
+  @@map("pengguna")
+}
+
+model Sesi {
+  tokenHash     String   @id
+  penggunaId    String
+  pengguna      Pengguna @relation(fields: [penggunaId], references: [id], onDelete: Cascade)
+  berlakuSampai DateTime @db.Timestamptz(3)
+  dibuatPada    DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([penggunaId])
+  @@map("sesi")
+}
+
+model PercobaanLogin {
+  namaPengguna String   @id
+  jumlahGagal  Int      @default(0)
+  terakhirPada DateTime @db.Timestamptz(3)
+
+  @@map("percobaan_login")
+}
+
+model Pengaturan {
+  id                   Int     @id @default(1)
+  namaUsaha            String
+  alamatUsaha          String
+  teleponUsaha         String
+  pajakAktif           Boolean
+  // 100 basis poin = 1 persen
+  pajakBasisPoin       Int
+  batasPersetujuanBeli BigInt
+  jatuhTempoHari       Int
+  // Naik satu setiap data demo dikembalikan; dipakai untuk memisahkan log lama
+  putaran              Int     @default(1)
+
+  @@map("pengaturan")
+}
+
+model NomorDokumen {
+  jenis    String
+  periode  String
+  terakhir Int
+
+  @@id([jenis, periode])
+  @@map("nomor_dokumen")
+}
+
+model Gudang {
+  id            String    @id @default(cuid())
+  kode          String    @unique
+  nama          String
+  dihapusPada   DateTime? @db.Timestamptz(3)
+  dihapusOlehId String?
+
+  saldo       SaldoStok[]
+  pergerakan  PergerakanStok[]
+  pesananBeli PesananBeli[]
+  penerimaan  Penerimaan[]
+  pesananJual PesananJual[]
+  suratJalan  SuratJalan[]
+  opname      StokOpname[]
+
+  @@map("gudang")
+}
+
+model Barang {
+  id                String    @id @default(cuid())
+  kode              String    @unique
+  nama              String
+  kategori          String
+  satuan            String
+  stokMinimum       Int
+  hargaJual         BigInt
+  hargaBeliTerakhir BigInt
+  // Harga pokok rata-rata = nilaiPersediaan dibagi jumlah stok di semua gudang
+  nilaiPersediaan   BigInt    @default(0)
+  dibuatPada        DateTime  @default(now()) @db.Timestamptz(3)
+  dihapusPada       DateTime? @db.Timestamptz(3)
+  dihapusOlehId     String?
+
+  saldo           SaldoStok[]
+  pergerakan      PergerakanStok[]
+  itemPesananBeli ItemPesananBeli[]
+  itemPenerimaan  ItemPenerimaan[]
+  itemPenawaran   ItemPenawaran[]
+  itemPesananJual ItemPesananJual[]
+  itemSuratJalan  ItemSuratJalan[]
+  itemOpname      ItemOpname[]
+
+  @@map("barang")
+}
+
+model SaldoStok {
+  barangId String
+  barang   Barang @relation(fields: [barangId], references: [id])
+  gudangId String
+  gudang   Gudang @relation(fields: [gudangId], references: [id])
+  jumlah   Int    @default(0)
+  dipesan  Int    @default(0)
+
+  @@id([barangId, gudangId])
+  @@map("saldo_stok")
+}
+
+model PergerakanStok {
+  id            String          @id @default(cuid())
+  urutan        BigInt          @unique @default(autoincrement())
+  tanggal       DateTime        @db.Timestamptz(3)
+  jenis         JenisPergerakan
+  barangId      String
+  barang        Barang          @relation(fields: [barangId], references: [id])
+  gudangId      String
+  gudang        Gudang          @relation(fields: [gudangId], references: [id])
+  // Positif untuk masuk, negatif untuk keluar
+  jumlah        Int
+  sisaGudang    Int
+  sisaTotal     Int
+  nilai         BigInt
+  sumberJenis   String
+  sumberId      String?
+  sumberNomor   String
+  pembalik      Boolean         @default(false)
+  catatan       String?
+  dicatatOlehId String
+  dicatatOleh   Pengguna        @relation(fields: [dicatatOlehId], references: [id])
+
+  @@index([barangId, urutan])
+  @@index([sumberId])
+  @@index([tanggal])
+  @@map("pergerakan_stok")
+}
+
+model Pemasok {
+  id            String    @id @default(cuid())
+  kode          String    @unique
+  nama          String
+  kota          String
+  kontak        String
+  telepon       String
+  alamat        String
+  dibuatPada    DateTime  @default(now()) @db.Timestamptz(3)
+  dihapusPada   DateTime? @db.Timestamptz(3)
+  dihapusOlehId String?
+
+  pesananBeli PesananBeli[]
+  utang       Utang[]
+
+  @@map("pemasok")
+}
+
+model Pelanggan {
+  id             String    @id @default(cuid())
+  kode           String    @unique
+  nama           String
+  kota           String
+  kontak         String
+  telepon        String
+  alamat         String
+  jatuhTempoHari Int
+  dibuatPada     DateTime  @default(now()) @db.Timestamptz(3)
+  dihapusPada    DateTime? @db.Timestamptz(3)
+  dihapusOlehId  String?
+
+  penawaran   Penawaran[]
+  pesananJual PesananJual[]
+  tagihan     Tagihan[]
+
+  @@map("pelanggan")
+}
+
+model PesananBeli {
+  id              String            @id @default(cuid())
+  nomor           String            @unique
+  tanggal         DateTime          @db.Timestamptz(3)
+  pemasokId       String
+  pemasok         Pemasok           @relation(fields: [pemasokId], references: [id])
+  gudangId        String
+  gudang          Gudang            @relation(fields: [gudangId], references: [id])
+  status          StatusPesananBeli
+  subtotal        BigInt
+  pajakBasisPoin  Int
+  pajak           BigInt
+  total           BigInt
+  catatan         String?
+  dibuatOlehId    String
+  dibuatOleh      Pengguna          @relation("pembuatPesananBeli", fields: [dibuatOlehId], references: [id])
+  disetujuiOlehId String?
+  disetujuiOleh   Pengguna?         @relation("penyetujuPesananBeli", fields: [disetujuiOlehId], references: [id])
+  disetujuiPada   DateTime?         @db.Timestamptz(3)
+  alasanTutup     String?
+  dihapusPada     DateTime?         @db.Timestamptz(3)
+  dihapusOlehId   String?
+
+  item       ItemPesananBeli[]
+  penerimaan Penerimaan[]
+
+  @@index([status])
+  @@map("pesanan_beli")
+}
+
+model ItemPesananBeli {
+  id            String      @id @default(cuid())
+  pesananBeliId String
+  pesananBeli   PesananBeli @relation(fields: [pesananBeliId], references: [id], onDelete: Cascade)
+  barangId      String
+  barang        Barang      @relation(fields: [barangId], references: [id])
+  jumlah        Int
+  diterima      Int         @default(0)
+  harga         BigInt
+
+  itemPenerimaan ItemPenerimaan[]
+
+  @@unique([pesananBeliId, barangId])
+  @@map("item_pesanan_beli")
+}
+
+model Penerimaan {
+  id            String        @id @default(cuid())
+  nomor         String        @unique
+  tanggal       DateTime      @db.Timestamptz(3)
+  pesananBeliId String
+  pesananBeli   PesananBeli   @relation(fields: [pesananBeliId], references: [id])
+  gudangId      String
+  gudang        Gudang        @relation(fields: [gudangId], references: [id])
+  status        StatusDokumen @default(DISAHKAN)
+  catatan       String?
+  alasanBatal   String?
+  dibuatOlehId  String
+  dibuatOleh    Pengguna      @relation(fields: [dibuatOlehId], references: [id])
+
+  item  ItemPenerimaan[]
+  utang Utang?
+
+  @@index([pesananBeliId])
+  @@map("penerimaan")
+}
+
+model ItemPenerimaan {
+  id                String          @id @default(cuid())
+  penerimaanId      String
+  penerimaan        Penerimaan      @relation(fields: [penerimaanId], references: [id], onDelete: Cascade)
+  itemPesananBeliId String
+  itemPesananBeli   ItemPesananBeli @relation(fields: [itemPesananBeliId], references: [id])
+  barangId          String
+  barang            Barang          @relation(fields: [barangId], references: [id])
+  jumlah            Int
+  harga             BigInt
+
+  @@index([penerimaanId])
+  @@map("item_penerimaan")
+}
+
+model Utang {
+  id           String      @id @default(cuid())
+  penerimaanId String      @unique
+  penerimaan   Penerimaan  @relation(fields: [penerimaanId], references: [id])
+  pemasokId    String
+  pemasok      Pemasok     @relation(fields: [pemasokId], references: [id])
+  tanggal      DateTime    @db.Timestamptz(3)
+  jatuhTempo   DateTime    @db.Date
+  total        BigInt
+  dibayar      BigInt      @default(0)
+  status       StatusBayar @default(BELUM_DIBAYAR)
+
+  pembayaran Pembayaran[]
+
+  @@index([status, jatuhTempo])
+  @@map("utang")
+}
+
+model Penawaran {
+  id             String          @id @default(cuid())
+  nomor          String          @unique
+  tanggal        DateTime        @db.Timestamptz(3)
+  berlakuSampai  DateTime        @db.Date
+  pelangganId    String
+  pelanggan      Pelanggan       @relation(fields: [pelangganId], references: [id])
+  status         StatusPenawaran
+  subtotal       BigInt
+  pajakBasisPoin Int
+  pajak          BigInt
+  total          BigInt
+  catatan        String?
+  dibuatOlehId   String
+  dibuatOleh     Pengguna        @relation(fields: [dibuatOlehId], references: [id])
+  dihapusPada    DateTime?       @db.Timestamptz(3)
+  dihapusOlehId  String?
+
+  item        ItemPenawaran[]
+  pesananJual PesananJual?
+
+  @@map("penawaran")
+}
+
+model ItemPenawaran {
+  id          String    @id @default(cuid())
+  penawaranId String
+  penawaran   Penawaran @relation(fields: [penawaranId], references: [id], onDelete: Cascade)
+  barangId    String
+  barang      Barang    @relation(fields: [barangId], references: [id])
+  jumlah      Int
+  harga       BigInt
+
+  @@unique([penawaranId, barangId])
+  @@map("item_penawaran")
+}
+
+model PesananJual {
+  id             String            @id @default(cuid())
+  nomor          String            @unique
+  tanggal        DateTime          @db.Timestamptz(3)
+  pelangganId    String
+  pelanggan      Pelanggan         @relation(fields: [pelangganId], references: [id])
+  gudangId       String
+  gudang         Gudang            @relation(fields: [gudangId], references: [id])
+  penawaranId    String?           @unique
+  penawaran      Penawaran?        @relation(fields: [penawaranId], references: [id])
+  status         StatusPesananJual
+  alasanDitahan  String?
+  subtotal       BigInt
+  pajakBasisPoin Int
+  pajak          BigInt
+  total          BigInt
+  catatan        String?
+  alasanBatal    String?
+  dibuatOlehId   String
+  dibuatOleh     Pengguna          @relation(fields: [dibuatOlehId], references: [id])
+  dihapusPada    DateTime?         @db.Timestamptz(3)
+  dihapusOlehId  String?
+
+  item       ItemPesananJual[]
+  suratJalan SuratJalan[]
+
+  @@index([status])
+  @@map("pesanan_jual")
+}
+
+model ItemPesananJual {
+  id            String      @id @default(cuid())
+  pesananJualId String
+  pesananJual   PesananJual @relation(fields: [pesananJualId], references: [id], onDelete: Cascade)
+  barangId      String
+  barang        Barang      @relation(fields: [barangId], references: [id])
+  jumlah        Int
+  dikirim       Int         @default(0)
+  harga         BigInt
+
+  itemSuratJalan ItemSuratJalan[]
+
+  @@unique([pesananJualId, barangId])
+  @@map("item_pesanan_jual")
+}
+
+model SuratJalan {
+  id            String        @id @default(cuid())
+  nomor         String        @unique
+  tanggal       DateTime      @db.Timestamptz(3)
+  pesananJualId String
+  pesananJual   PesananJual   @relation(fields: [pesananJualId], references: [id])
+  gudangId      String
+  gudang        Gudang        @relation(fields: [gudangId], references: [id])
+  status        StatusDokumen @default(DISAHKAN)
+  catatan       String?
+  alasanBatal   String?
+  dibuatOlehId  String
+  dibuatOleh    Pengguna      @relation(fields: [dibuatOlehId], references: [id])
+
+  item    ItemSuratJalan[]
+  tagihan Tagihan[]
+
+  @@index([pesananJualId])
+  @@index([tanggal])
+  @@map("surat_jalan")
+}
+
+model ItemSuratJalan {
+  id                String          @id @default(cuid())
+  suratJalanId      String
+  suratJalan        SuratJalan      @relation(fields: [suratJalanId], references: [id], onDelete: Cascade)
+  itemPesananJualId String
+  itemPesananJual   ItemPesananJual @relation(fields: [itemPesananJualId], references: [id])
+  barangId          String
+  barang            Barang          @relation(fields: [barangId], references: [id])
+  jumlah            Int
+  harga             BigInt
+  // Nilai pokok barang saat keluar, dipakai untuk laba kotor
+  nilaiPokok        BigInt
+
+  @@index([suratJalanId])
+  @@map("item_surat_jalan")
+}
+
+model Tagihan {
+  id             String      @id @default(cuid())
+  nomor          String      @unique
+  tanggal        DateTime    @db.Timestamptz(3)
+  jatuhTempo     DateTime    @db.Date
+  pelangganId    String
+  pelanggan      Pelanggan   @relation(fields: [pelangganId], references: [id])
+  suratJalanId   String
+  suratJalan     SuratJalan  @relation(fields: [suratJalanId], references: [id])
+  subtotal       BigInt
+  pajakBasisPoin Int
+  pajak          BigInt
+  total          BigInt
+  dibayar        BigInt      @default(0)
+  status         StatusBayar @default(BELUM_DIBAYAR)
+  alasanBatal    String?
+  dibuatOlehId   String
+  dibuatOleh     Pengguna    @relation(fields: [dibuatOlehId], references: [id])
+
+  pembayaran Pembayaran[]
+
+  @@index([status, jatuhTempo])
+  @@index([suratJalanId])
+  @@map("tagihan")
+}
+
+model Pembayaran {
+  id           String        @id @default(cuid())
+  nomor        String        @unique
+  tanggal      DateTime      @db.Timestamptz(3)
+  arah         ArahKas
+  tagihanId    String?
+  tagihan      Tagihan?      @relation(fields: [tagihanId], references: [id])
+  utangId      String?
+  utang        Utang?        @relation(fields: [utangId], references: [id])
+  jumlah       BigInt
+  metode       MetodeBayar
+  status       StatusDokumen @default(DISAHKAN)
+  catatan      String?
+  alasanBatal  String?
+  dibuatOlehId String
+  dibuatOleh   Pengguna      @relation(fields: [dibuatOlehId], references: [id])
+
+  kas Kas[]
+
+  @@index([tagihanId])
+  @@index([utangId])
+  @@map("pembayaran")
+}
+
+model Kas {
+  id           String      @id @default(cuid())
+  urutan       BigInt      @unique @default(autoincrement())
+  nomor        String      @unique
+  tanggal      DateTime    @db.Timestamptz(3)
+  arah         ArahKas
+  jumlah       BigInt
+  kategori     String
+  keterangan   String
+  pembalik     Boolean     @default(false)
+  pembayaranId String?
+  pembayaran   Pembayaran? @relation(fields: [pembayaranId], references: [id])
+  dibuatOlehId String
+  dibuatOleh   Pengguna    @relation(fields: [dibuatOlehId], references: [id])
+
+  @@index([tanggal])
+  @@map("kas")
+}
+
+model StokOpname {
+  id              String       @id @default(cuid())
+  nomor           String       @unique
+  tanggal         DateTime     @db.Timestamptz(3)
+  gudangId        String
+  gudang          Gudang       @relation(fields: [gudangId], references: [id])
+  status          StatusOpname
+  catatan         String?
+  dibuatOlehId    String
+  dibuatOleh      Pengguna     @relation("pembuatOpname", fields: [dibuatOlehId], references: [id])
+  disetujuiOlehId String?
+  disetujuiOleh   Pengguna?    @relation("penyetujuOpname", fields: [disetujuiOlehId], references: [id])
+  disetujuiPada   DateTime?    @db.Timestamptz(3)
+  alasanDitolak   String?
+
+  item ItemOpname[]
+
+  @@index([status])
+  @@map("stok_opname")
+}
+
+model ItemOpname {
+  id           String     @id @default(cuid())
+  opnameId     String
+  opname       StokOpname @relation(fields: [opnameId], references: [id], onDelete: Cascade)
+  barangId     String
+  barang       Barang     @relation(fields: [barangId], references: [id])
+  jumlahSistem Int
+  jumlahHitung Int?
+
+  @@unique([opnameId, barangId])
+  @@map("item_opname")
+}
+
+// Tanpa relasi ke pengguna supaya isi log tetap utuh walau data lain berubah
+model LogAktivitas {
+  id           String   @id @default(cuid())
+  urutan       BigInt   @unique @default(autoincrement())
+  waktu        DateTime @default(now()) @db.Timestamptz(3)
+  putaran      Int
+  penggunaId   String?
+  namaPengguna String
+  peran        Peran?
+  aksi         String
+  jenisData    String
+  dataId       String?
+  dataLabel    String
+  rincian      Json?
+
+  @@index([putaran, urutan])
+  @@index([jenisData, dataId])
+  @@map("log_aktivitas")
+}
+
+model Notifikasi {
+  id         String    @id @default(cuid())
+  peran      Peran
+  judul      String
+  isi        String
+  tautan     String?
+  dibuatPada DateTime  @default(now()) @db.Timestamptz(3)
+  dibacaPada DateTime? @db.Timestamptz(3)
+
+  @@index([peran, dibacaPada])
+  @@map("notifikasi")
+}

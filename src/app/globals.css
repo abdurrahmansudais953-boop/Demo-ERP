@@ -1,0 +1,44 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: var(--font-plex), system-ui, sans-serif;
+  --color-biru: #1d3a6e;
+  --color-biru-tua: #142a52;
+  --color-biru-muda: #e9eef7;
+  --color-merah: #b42318;
+  --color-merah-muda: #fdf0ee;
+  --color-dasar: #f6f7f9;
+  --color-garis: #dadee5;
+  --color-tepi: #7c8798;
+  --color-teks: #1b2330;
+  --color-redup: #525d6e;
+}
+
+@layer base {
+  body {
+    @apply bg-dasar text-teks;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-biru);
+    outline-offset: 2px;
+  }
+  button:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+  section[id] {
+    scroll-margin-top: 1.5rem;
+  }
+}
+
+@layer components {
+  .tombol-utama {
+    @apply inline-flex min-h-11 items-center justify-center rounded-md px-4 font-medium bg-biru text-white hover:bg-biru-tua disabled:bg-redup;
+  }
+  .tombol-biasa {
+    @apply inline-flex min-h-11 items-center justify-center rounded-md px-4 font-medium border border-tepi bg-white text-teks hover:bg-dasar disabled:text-redup;
+  }
+  .isian {
+    @apply block min-h-11 w-full rounded-md border border-tepi bg-white px-3 text-base aria-invalid:border-merah;
+  }
+}
