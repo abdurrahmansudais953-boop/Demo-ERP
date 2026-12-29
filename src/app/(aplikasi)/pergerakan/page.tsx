@@ -6,10 +6,10 @@ import { PembagiHalaman } from "@/components/pembagi-halaman";
 import { Saringan } from "@/components/saringan";
 import { JumlahGerak, Pencatat } from "@/components/sel-stok";
 import { Rincian, Tabel, TautanBaris } from "@/components/tabel";
-import { nomorHalaman, satu, susunAlamat } from "@/lib/alamat";
+import { PER_HALAMAN, nomorHalaman, satu, susunAlamat } from "@/lib/alamat";
 import { KELOMPOK_JENIS, labelSumber } from "@/lib/label";
 import { formatJam, formatTanggal } from "@/lib/tanggal";
-import { daftarPergerakan, PER_HALAMAN, pilihanSaringan } from "@/server/barang";
+import { daftarPergerakan, pilihanSaringan } from "@/server/barang";
 import { boleh } from "@/server/hak-akses";
 import { wajibIzin } from "@/server/sesi";
 

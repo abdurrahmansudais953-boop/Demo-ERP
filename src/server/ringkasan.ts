@@ -4,6 +4,7 @@ import { awalBulanWib, awalHariWib, HARI_MS, tanggalWib } from "@/lib/tanggal";
 import { daftarPergerakan } from "./barang";
 import { db } from "./db";
 import { boleh } from "./hak-akses";
+import { banyakBelumDitagih } from "./tagihan";
 
 const HARI_GRAFIK = 30;
 const BANYAK_PERGERAKAN = 6;
@@ -64,8 +65,24 @@ export async function ambilRingkasan(peran: Peran, sekarang = new Date()) {
       nilai: item.reduce((n, i) => n + BigInt(i.jumlah) * i.harga, 0n),
     })) ?? null;
 
+  // Pekerjaan yang menunggu peran ini, di luar yang sudah punya angkanya sendiri
+  const tugas: { tujuan: string; label: string; jumlah: number; masalah?: boolean }[] = [];
+  if (peran === "PENJUALAN") {
+    const [ditahan, siap] = await Promise.all([
+      db().pesananJual.count({ where: { status: "DITAHAN", dihapusPada: null } }),
+      db().pesananJual.count({ where: { status: { in: ["DISETUJUI", "DIKIRIM_SEBAGIAN"] }, dihapusPada: null } }),
+    ]);
+    tugas.push({ tujuan: "/pesanan?status=ditahan", label: "Pesanan ditahan", jumlah: ditahan, masalah: true }, { tujuan: "/pesanan?status=dikirim", label: "Pesanan perlu dikirim", jumlah: siap });
+  }
+  if (peran === "GUDANG") {
+    const ditunggu = await db().pesananBeli.count({ where: { status: { in: ["DISETUJUI", "DITERIMA_SEBAGIAN"] }, dihapusPada: null } });
+    tugas.push({ tujuan: "/pembelian?status=ditunggu", label: "Pembelian menunggu barang", jumlah: ditunggu });
+  }
+  if (peran === "KEUANGAN") tugas.push({ tujuan: "/surat-jalan?tampil=belum-ditagih", label: "Surat jalan belum ditagih", jumlah: await banyakBelumDitagih() });
+
   return {
     stokMenipis,
+    tugas,
     pembelianMenunggu,
     opnameMenunggu,
     tagihanLewat: tagihanLewat?.map(({ total, dibayar, ...t }) => ({ ...t, sisa: total - dibayar })) ?? null,

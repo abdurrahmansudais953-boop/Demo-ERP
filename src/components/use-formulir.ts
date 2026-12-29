@@ -25,6 +25,8 @@ export function useFormulir(aksi: Aksi) {
   return {
     hasil,
     menunggu: menunggu || Boolean(hasil?.ok && hasil.tujuan),
+    /** Dipakai saat susunan baris berubah, karena pesan lama tidak lagi menunjuk baris yang benar. */
+    lupakanGalat: () => setDiperbaiki(new Set(Object.keys(hasil?.galat ?? {}))),
     galat: (nama: string) => (diperbaiki.has(nama) ? undefined : hasil?.galat?.[nama]),
     atributFormulir: {
       ref: formulir,
@@ -32,6 +34,8 @@ export function useFormulir(aksi: Aksi) {
       onSubmit: (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         const data = new FormData(e.currentTarget);
+        const tombol = (e.nativeEvent as SubmitEvent).submitter;
+        if (tombol instanceof HTMLButtonElement && tombol.name) data.set(tombol.name, tombol.value);
         setDiperbaiki(new Set());
         startTransition(() => kirim(data));
       },

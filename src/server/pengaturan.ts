@@ -2,6 +2,7 @@ import "server-only";
 import { z } from "zod";
 import { formatPersen, formatRupiah } from "@/lib/format";
 import type { HasilAksi } from "@/lib/hasil-aksi";
+import { db } from "./db";
 import { jalankan } from "./jalankan";
 import { catatLog } from "./log";
 import type { PenggunaMasuk } from "./sesi";
@@ -53,3 +54,5 @@ export function simpanPengaturan(pelaku: PenggunaMasuk | null, masukan: unknown)
     return "Pengaturan disimpan.";
   });
 }
+
+export const ambilPengaturan = () => db().pengaturan.findUniqueOrThrow({ where: { id: 1 } });

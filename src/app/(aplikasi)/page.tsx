@@ -47,7 +47,7 @@ export default async function HalamanRingkasan() {
   const sekarang = new Date();
   const hariIni = tanggalWib(sekarang);
   const r = await ambilRingkasan(peran, sekarang);
-  const { stokMenipis, pembelianMenunggu, opnameMenunggu, tagihanLewat, penjualan, penjualanHarian, pergerakanTerakhir } = r;
+  const { stokMenipis, pembelianMenunggu, opnameMenunggu, tagihanLewat, penjualan, penjualanHarian, pergerakanTerakhir, tugas } = r;
   const totalPenjualan = penjualan?.reduce((n, p) => n + p.nilai, 0n) ?? 0n;
   const totalTunggakan = tagihanLewat?.reduce((n, t) => n + t.sisa, 0n) ?? 0n;
   const total30Hari = penjualanHarian?.reduce((n, p) => n + p.nilai, 0n) ?? 0n;
@@ -58,10 +58,11 @@ export default async function HalamanRingkasan() {
 
       <div className="kotak grid divide-y divide-garis overflow-hidden md:auto-cols-fr md:grid-flow-col md:divide-x md:divide-y-0">
         <Angka tujuan="/barang?status=hampir-habis" nilai={formatAngka(stokMenipis.length)} label="Barang hampir habis" masalah={stokMenipis.length > 0} />
-        {tagihanLewat && <Angka tujuan="#tagihan-lewat" nilai={formatAngka(tagihanLewat.length)} label="Tagihan lewat jatuh tempo" masalah={tagihanLewat.length > 0} />}
-        {pembelianMenunggu && <Angka tujuan="#pembelian-menunggu" nilai={formatAngka(pembelianMenunggu.length)} label="Pesanan menunggu persetujuan" />}
+        {tagihanLewat && <Angka tujuan="/tagihan?status=lewat" nilai={formatAngka(tagihanLewat.length)} label="Tagihan lewat jatuh tempo" masalah={tagihanLewat.length > 0} />}
+        {pembelianMenunggu && <Angka tujuan="/pembelian?status=menunggu" nilai={formatAngka(pembelianMenunggu.length)} label="Pesanan menunggu persetujuan" />}
         {opnameMenunggu && <Angka tujuan="#opname-menunggu" nilai={formatAngka(opnameMenunggu.length)} label="Opname menunggu persetujuan" />}
-        {penjualan && <Angka tujuan="#penjualan-bulan-ini" nilai={formatRupiah(totalPenjualan)} label="Penjualan bulan ini" />}
+        {penjualan && <Angka tujuan="/surat-jalan?tampil=bulan-ini" nilai={formatRupiah(totalPenjualan)} label="Penjualan bulan ini" />}
+        {tugas.map((t) => <Angka key={t.tujuan} tujuan={t.tujuan} nilai={formatAngka(t.jumlah)} label={t.label} masalah={t.masalah && t.jumlah > 0} />)}
       </div>
 
       <div className="mt-10 grid items-start gap-x-8 gap-y-10 lg:grid-cols-5">
@@ -118,9 +119,10 @@ export default async function HalamanRingkasan() {
           <Tabel
             keterangan="Tagihan lewat jatuh tempo"
             baris={tagihanLewat}
+            bisaDibuka
             kosong={<p className="text-redup">Tidak ada tagihan yang lewat jatuh tempo.</p>}
             kolom={[
-              { judul: "Pelanggan", isi: (t) => <>{t.pelanggan.nama}<Rincian hanyaHp>{t.nomor}</Rincian><Rincian hanyaHp>Terlambat {selisihHari(t.jatuhTempo, hariIni)} hari</Rincian></> },
+              { judul: "Pelanggan", isi: (t) => <><TautanBaris href={`/tagihan/${t.id}`}>{t.pelanggan.nama}</TautanBaris><Rincian hanyaHp>{t.nomor}</Rincian><Rincian hanyaHp>Terlambat {selisihHari(t.jatuhTempo, hariIni)} hari</Rincian></> },
               { judul: "Nomor", tampil: "lebar", isi: (t) => t.nomor },
               { judul: "Jatuh tempo", tampil: "lebar", isi: (t) => formatTanggalKalender(t.jatuhTempo) },
               { judul: "Terlambat", tampil: "lebar", angka: true, isi: (t) => `${selisihHari(t.jatuhTempo, hariIni)} hari` },
@@ -137,9 +139,10 @@ export default async function HalamanRingkasan() {
               <Tabel
                 keterangan="Pesanan pembelian menunggu persetujuan"
                 baris={pembelianMenunggu}
+                bisaDibuka
                 kosong={<p className="text-redup">Tidak ada pesanan yang menunggu persetujuan.</p>}
                 kolom={[
-                  { judul: "Pemasok", isi: (p) => <>{p.pemasok.nama}<Rincian>{p.nomor}, {formatTanggal(p.tanggal)}</Rincian></> },
+                  { judul: "Pemasok", isi: (p) => <><TautanBaris href={`/pembelian/${p.id}`}>{p.pemasok.nama}</TautanBaris><Rincian>{p.nomor}, {formatTanggal(p.tanggal)}</Rincian></> },
                   { judul: "Nilai", angka: true, isi: (p) => formatRupiah(p.total) },
                 ]}
               />
@@ -159,23 +162,6 @@ export default async function HalamanRingkasan() {
             </Bagian>
           )}
         </div>
-      )}
-
-      {penjualan && (
-        <Bagian id="penjualan-bulan-ini" className="mt-10" judul="Penjualan bulan ini" keterangan={`${formatAngka(penjualan.length)} surat jalan, sebelum pajak.`}>
-          <Tabel
-            keterangan="Penjualan bulan ini"
-            baris={penjualan}
-            gulir={penjualan.length > 10}
-            kosong={<p className="text-redup">Belum ada barang yang dikirim bulan ini.</p>}
-            kolom={[
-              { judul: "Pelanggan", isi: (p) => <>{p.pelanggan}<Rincian hanyaHp>{p.nomor}</Rincian><Rincian hanyaHp>{formatTanggal(p.tanggal)}</Rincian></> },
-              { judul: "Surat jalan", tampil: "lebar", isi: (p) => p.nomor },
-              { judul: "Tanggal", tampil: "lebar", isi: (p) => formatTanggal(p.tanggal) },
-              { judul: "Nilai", angka: true, isi: (p) => formatRupiah(p.nilai) },
-            ]}
-          />
-        </Bagian>
       )}
     </main>
   );

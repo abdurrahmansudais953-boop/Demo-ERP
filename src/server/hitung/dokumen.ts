@@ -12,3 +12,9 @@ export function statusBayar(total: bigint, dibayar: bigint) {
   if (dibayar >= total) return "LUNAS" as const;
   return dibayar > 0n ? ("DIBAYAR_SEBAGIAN" as const) : ("BELUM_DIBAYAR" as const);
 }
+
+/** Seberapa jauh isi pesanan sudah dikirim atau diterima. */
+export function kemajuan(item: { jumlah: number; terpenuhi: number }[]) {
+  if (item.every((i) => i.terpenuhi === i.jumlah)) return "PENUH" as const;
+  return item.some((i) => i.terpenuhi > 0) ? ("SEBAGIAN" as const) : ("BELUM" as const);
+}

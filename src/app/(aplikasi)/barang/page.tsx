@@ -6,9 +6,9 @@ import { PembagiHalaman } from "@/components/pembagi-halaman";
 import { Saringan } from "@/components/saringan";
 import { SelStok } from "@/components/sel-stok";
 import { Rincian, Tabel, TautanBaris } from "@/components/tabel";
-import { nomorHalaman, satu, susunAlamat } from "@/lib/alamat";
+import { PER_HALAMAN, nomorHalaman, satu, susunAlamat } from "@/lib/alamat";
 import { formatAngka, formatRupiah } from "@/lib/format";
-import { daftarBarang, PER_HALAMAN, pilihanSaringan } from "@/server/barang";
+import { daftarBarang, pilihanSaringan } from "@/server/barang";
 import { boleh } from "@/server/hak-akses";
 import { wajibIzin } from "@/server/sesi";
 

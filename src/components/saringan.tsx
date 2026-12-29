@@ -76,7 +76,7 @@ export function Saringan({ labelCari, saringan }: Props) {
         </div>
       </div>
       {saringan.map((s, i) => (
-        <div key={s.nama} className={`min-w-0 md:w-48 ${i === saringan.length - 1 && i % 2 === 0 ? "col-span-2" : ""}`}>
+        <div key={s.nama} className={`min-w-0 md:w-40 ${i === saringan.length - 1 && i % 2 === 0 ? "col-span-2" : ""}`}>
           <label htmlFor={s.nama} className="mb-1 block text-sm font-medium">{s.label}</label>
           <select id={s.nama} value={parameter.get(s.nama) ?? ""} onChange={(e) => terapkan(s.nama, e.target.value)} className="isian truncate">
             <option value="">Semua</option>
@@ -87,7 +87,7 @@ export function Saringan({ labelCari, saringan }: Props) {
         </div>
       ))}
       {adaSaringan && (
-        <button type="button" onClick={hapusSemua} className="tombol-biasa col-span-2 md:col-auto">
+        <button type="button" onClick={hapusSemua} className="tombol-biasa col-span-2 whitespace-nowrap md:col-auto">
           Hapus saringan
         </button>
       )}

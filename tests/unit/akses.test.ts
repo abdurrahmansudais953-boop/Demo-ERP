@@ -5,7 +5,7 @@ import { boleh, SEMUA_IZIN, type Izin } from "@/server/hak-akses";
 
 // Ditulis ulang dari permintaan, bukan disalin dari kode, supaya perubahan tak sengaja ketahuan.
 const DIHARAPKAN: Record<Exclude<Peran, "PEMILIK">, Izin[]> = {
-  GUDANG: ["stok:lihat", "stok:catat", "penerimaan:catat", "opname:isi"],
+  GUDANG: ["pembelian:lihat", "stok:lihat", "stok:catat", "penerimaan:catat", "opname:isi"],
   PENJUALAN: ["stok:lihat", "penjualan:lihat", "penjualan:buat", "surat-jalan:buat"],
   KEUANGAN: ["stok:lihat", "harga-beli:lihat", "pembelian:lihat", "pembelian:buat", "penjualan:lihat", "tagihan:lihat", "tagihan:kelola", "pembayaran:catat", "kas:kelola"],
 };

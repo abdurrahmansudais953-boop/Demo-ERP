@@ -18,18 +18,18 @@ function useAktif() {
 function DaftarMenu({ menu, saatPindah }: { menu: KelompokMenu[]; saatPindah?: () => void }) {
   const aktif = useAktif();
   return (
-    <nav aria-label="Menu utama" className="flex-1 space-y-6 overflow-y-auto p-3">
+    <nav aria-label="Menu utama" className="flex-1 space-y-6 overflow-y-auto p-3 lg:space-y-3 lg:pt-0">
       {menu.map(({ judul, isi }) => (
         <div key={judul ?? "utama"}>
-          {judul && <p className="mb-1 px-3 text-sm text-redup">{judul}</p>}
-          <ul className="space-y-1">
+          {judul && <p className="mb-1 px-3 text-sm lg:mb-0.5 text-redup">{judul}</p>}
+          <ul className="space-y-1 lg:space-y-0">
             {isi.map(({ alamat, nama, ikon }) => (
               <li key={alamat}>
                 <Link
                   href={alamat}
                   onClick={saatPindah}
                   aria-current={aktif(alamat) ? "page" : undefined}
-                  className="flex min-h-11 items-center gap-3 rounded-md px-3 text-teks transition-colors hover:bg-dasar aria-[current=page]:bg-biru-muda aria-[current=page]:font-semibold aria-[current=page]:text-biru"
+                  className="flex min-h-11 items-center gap-3 rounded-md px-3 text-teks lg:min-h-9 transition-colors hover:bg-dasar aria-[current=page]:bg-biru-muda aria-[current=page]:font-semibold aria-[current=page]:text-biru"
                 >
                   <Ikon nama={ikon} />
                   {nama}
@@ -45,11 +45,13 @@ function DaftarMenu({ menu, saatPindah }: { menu: KelompokMenu[]; saatPindah?: (
 
 function Akun({ nama, peran }: { nama: string; peran: string }) {
   return (
-    <div className="border-t border-garis p-4">
-      <p className="font-medium">{nama}</p>
-      <p className="text-sm text-redup">{peran}</p>
-      <form action={keluar} className="mt-3">
-        <button type="submit" className="tombol-biasa w-full">Keluar</button>
+    <div className="flex items-center justify-between gap-3 border-t border-garis px-4 py-3">
+      <div className="min-w-0">
+        <p className="truncate font-medium">{nama}</p>
+        <p className="text-sm text-redup">{peran}</p>
+      </div>
+      <form action={keluar}>
+        <button type="submit" className="tombol-biasa px-3!">Keluar</button>
       </form>
     </div>
   );
@@ -101,7 +103,7 @@ export function Navigasi({ menu, usaha, nama, peran }: Props) {
       <aside className="hidden w-60 shrink-0 border-r border-garis bg-white lg:block print:hidden">
         {/* Dikurangi tinggi pita demo supaya tombol Keluar selalu terlihat */}
         <div className="sticky top-0 flex h-[calc(100dvh-1.75rem)] flex-col">
-          <p className="px-6 pt-6 pb-3 font-semibold text-biru">{usaha}</p>
+          <p className="px-6 pt-5 pb-3 font-semibold text-biru">{usaha}</p>
           <DaftarMenu menu={menu} />
           <Akun nama={nama} peran={peran} />
         </div>

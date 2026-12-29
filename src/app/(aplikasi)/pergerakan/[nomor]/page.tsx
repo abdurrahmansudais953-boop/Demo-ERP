@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
+import { DialogAlasan } from "@/components/dialog-alasan";
 import { KepalaHalaman } from "@/components/halaman";
 import { JumlahGerak } from "@/components/sel-stok";
 import { Rincian, Tabel, TautanBaris } from "@/components/tabel";
@@ -10,7 +12,7 @@ import { ambilPergerakan } from "@/server/barang";
 import { boleh } from "@/server/hak-akses";
 import { wajibIzin } from "@/server/sesi";
 import { SUMBER_MANUAL } from "@/server/stok";
-import { Pembatalan } from "./pembatalan";
+import { kirimPembatalan } from "../aksi";
 
 export async function generateMetadata({ params }: PageProps<"/pergerakan/[nomor]">): Promise<Metadata> {
   return { title: `Pergerakan ${decodeURIComponent((await params).nomor)}` };
@@ -31,7 +33,13 @@ export default async function HalamanDokumenPergerakan({ params }: PageProps<"/p
         judul={`${labelSumber(pertama)} ${nomor}`}
         keterangan={`Dicatat ${pertama.dicatatOleh.nama} (${LABEL_PERAN[pertama.dicatatOleh.peran]}), ${formatWaktu(pertama.tanggal)}`}
         kembali={{ alamat: "/pergerakan", nama: "pergerakan stok" }}
-        aksi={bisaDibatalkan && <Pembatalan nomor={nomor} />}
+        aksi={
+          bisaDibatalkan ? (
+            <DialogAlasan aksi={kirimPembatalan} kunci={{ nama: "nomor", nilai: nomor }} tombol="Batalkan catatan" judul={`Batalkan ${nomor}?`} keterangan="Stok dikembalikan lewat catatan pembalik. Catatan aslinya tetap tersimpan di kartu stok." label="Alasan pembatalan" menunggu="Membatalkan..." />
+          ) : (
+            pertama.sumberJenis === "SURAT_JALAN" && boleh(peran, "penjualan:lihat") && <Link href={`/surat-jalan/${pertama.sumberId}`} className="tombol-biasa">Buka surat jalan</Link>
+          )
+        }
       />
       {pembalik && (
         <p role="status" className="mb-6 rounded-lg bg-merah-muda px-4 py-3">

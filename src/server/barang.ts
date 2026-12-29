@@ -2,16 +2,16 @@ import "server-only";
 import { z } from "zod";
 import { Prisma } from "@/generated/prisma/client";
 import type { JenisPergerakan, Peran } from "@/generated/prisma/enums";
+import { batasiHalaman, PER_HALAMAN } from "@/lib/alamat";
 import { formatRupiah } from "@/lib/format";
 import type { HasilAksi } from "@/lib/hasil-aksi";
 import { awalHariWib, HARI_MS, tanggalWib } from "@/lib/tanggal";
 import { db } from "./db";
 import { boleh } from "./hak-akses";
+import { rupiah } from "./dokumen";
 import { hargaPokok } from "./hitung/persediaan";
 import { GalatPengguna, jalankan, type Pelaku } from "./jalankan";
 import { catatLog } from "./log";
-
-export const PER_HALAMAN = 20;
 
 export type SaringanBarang = { q?: string; kategori?: string; hampirHabis?: boolean; gudangId?: string; halaman: number };
 
@@ -41,7 +41,7 @@ export async function daftarBarang(s: SaringanBarang) {
   type Baris = { id: string; kode: string; nama: string; kategori: string; satuan: string; stokMinimum: number; hargaJual: bigint; jumlah: number };
   const [hitung] = await db().$queryRaw<{ banyak: number }[]>`SELECT COUNT(*)::int AS "banyak" FROM (${terpilih}) t`;
   const banyak = hitung?.banyak ?? 0;
-  const halaman = Math.min(s.halaman, Math.max(1, Math.ceil(banyak / PER_HALAMAN)));
+  const halaman = batasiHalaman(s.halaman, banyak);
   const baris = await db().$queryRaw<Baris[]>`${terpilih} ORDER BY b."nama" LIMIT ${PER_HALAMAN} OFFSET ${(halaman - 1) * PER_HALAMAN}`;
   const saldo = await db().saldoStok.findMany({ where: { barangId: { in: baris.map((b) => b.id) } } });
   return {
@@ -92,7 +92,7 @@ export async function ambilBarang(id: string, peran: Peran) {
 export async function kartuStok(barangId: string, gudangId: string | undefined, halamanDiminta: number) {
   const where = { barangId, ...(gudangId ? { gudangId } : {}) };
   const banyak = await db().pergerakanStok.count({ where });
-  const halaman = Math.min(halamanDiminta, Math.max(1, Math.ceil(banyak / PER_HALAMAN)));
+  const halaman = batasiHalaman(halamanDiminta, banyak);
   const baris = await db().pergerakanStok.findMany({
     where,
     select: {
@@ -134,7 +134,7 @@ export async function daftarPergerakan(s: { q?: string; jenis?: JenisPergerakan[
     ...(cocok ? { OR: [{ sumberNomor: cocok }, { barang: { nama: cocok } }, { barang: { kode: cocok } }, { dicatatOleh: { nama: cocok } }] } : {}),
   };
   const banyak = await db().pergerakanStok.count({ where });
-  const halaman = Math.min(s.halaman, Math.max(1, Math.ceil(banyak / ambil)));
+  const halaman = batasiHalaman(s.halaman, banyak, ambil);
   const baris = await db().pergerakanStok.findMany({
     where,
     select: {
@@ -154,7 +154,7 @@ export async function ambilPergerakan(nomor: string) {
   const baris = await db().pergerakanStok.findMany({
     where: { sumberNomor: nomor },
     select: {
-      id: true, tanggal: true, jenis: true, jumlah: true, sisaGudang: true, sumberJenis: true, pembalik: true, catatan: true,
+      id: true, tanggal: true, jenis: true, jumlah: true, sisaGudang: true, sumberJenis: true, sumberId: true, pembalik: true, catatan: true,
       barang: { select: { id: true, nama: true, kode: true, satuan: true } },
       gudang: { select: { nama: true } },
       dicatatOleh: { select: { nama: true, peran: true } },
@@ -163,14 +163,6 @@ export async function ambilPergerakan(nomor: string) {
   });
   return baris.length ? baris : null;
 }
-
-const rupiah = (kosong: string) =>
-  z
-    .string(kosong)
-    .trim()
-    .min(1, kosong)
-    .regex(/^(\d{1,12}|\d{1,3}(\.\d{3}){1,3})$/, "Isi angka rupiah, contoh 125.000.")
-    .transform((v) => BigInt(v.replaceAll(".", "")));
 
 const skemaBarang = z.object({
   id: z.string().optional(),

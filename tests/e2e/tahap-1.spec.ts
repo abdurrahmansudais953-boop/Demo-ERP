@@ -3,9 +3,9 @@ import { bukaMenu, masukSebagai, pastikanTidakMelebar, test } from "./bantu";
 
 const TAMPIL: Record<string, string[]> = {
   Pemilik: ["Barang hampir habis", "Tagihan lewat jatuh tempo", "Pesanan menunggu persetujuan", "Opname menunggu persetujuan", "Penjualan bulan ini"],
-  Gudang: ["Barang hampir habis"],
-  Penjualan: ["Barang hampir habis", "Penjualan bulan ini"],
-  Keuangan: ["Barang hampir habis", "Tagihan lewat jatuh tempo", "Penjualan bulan ini"],
+  Gudang: ["Barang hampir habis", "Pembelian menunggu barang"],
+  Penjualan: ["Barang hampir habis", "Penjualan bulan ini", "Pesanan ditahan", "Pesanan perlu dikirim"],
+  Keuangan: ["Barang hampir habis", "Tagihan lewat jatuh tempo", "Penjualan bulan ini", "Surat jalan belum ditagih"],
 };
 
 for (const [peran, angka] of Object.entries(TAMPIL)) {
@@ -18,12 +18,12 @@ for (const [peran, angka] of Object.entries(TAMPIL)) {
       const tautan = page.getByRole("link", { name: new RegExp(label) });
       const nilai = Number((await tautan.innerText()).replace(/\D/g, ""));
       await tautan.click();
-      if (label === "Barang hampir habis") {
-        await expect(page.getByRole("heading", { level: 1 })).toHaveText("Barang");
+      if (label === "Opname menunggu persetujuan") {
+        await expect(page.locator("#opname-menunggu tbody tr")).toHaveCount(nilai);
+      } else {
+        await expect(page.getByRole("heading", { level: 1 })).not.toHaveText("Ringkasan");
         await expect(page.locator("tbody tr")).toHaveCount(nilai);
         await page.goto("/");
-      } else {
-        await expect(page.locator(`${await tautan.getAttribute("href")} tbody tr`)).toHaveCount(nilai);
       }
     }
 
@@ -36,13 +36,21 @@ for (const [peran, angka] of Object.entries(TAMPIL)) {
   });
 }
 
-test("penjualan bulan ini sama dengan jumlah baris tabelnya", async ({ page }) => {
+test("penjualan bulan ini sama dengan jumlah semua baris daftarnya", async ({ page }) => {
   await masukSebagai(page, "Pemilik");
   const angka = (teks: string) => Number(teks.replace(/\D/g, ""));
-  const total = angka(await page.locator("a[href='#penjualan-bulan-ini'] span").last().innerText());
-  const sel = await page.locator("#penjualan-bulan-ini tbody td:last-child").allInnerTexts();
-  expect(sel.length).toBeGreaterThan(0);
-  expect(sel.map(angka).reduce((a, b) => a + b, 0)).toBe(total);
+  const tautan = page.getByRole("link", { name: /Penjualan bulan ini/ });
+  const total = angka(await tautan.locator("span").last().innerText());
+  await tautan.click();
+  let jumlah = 0;
+  for (let halaman = 1; ; halaman++) {
+    await page.goto(`/surat-jalan?tampil=bulan-ini&halaman=${halaman}`);
+    await expect(page.getByRole("navigation", { name: "Pembagian halaman" })).toBeVisible();
+    jumlah += (await page.locator("tbody td:last-child").allInnerTexts()).map(angka).reduce((a, b) => a + b, 0);
+    if ((await page.getByRole("link", { name: "Berikutnya" }).count()) === 0) break;
+  }
+  expect(total).toBeGreaterThan(0);
+  expect(jumlah).toBe(total);
 });
 
 test("cookie sesi terlindungi dan pita demo tampil", async ({ page, context }) => {

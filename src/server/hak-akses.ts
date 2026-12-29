@@ -6,7 +6,7 @@ const IZIN = {
   "barang:kelola": ["PEMILIK"],
   "harga-beli:lihat": ["PEMILIK", "KEUANGAN"],
   "laba:lihat": ["PEMILIK"],
-  "pembelian:lihat": ["PEMILIK", "KEUANGAN"],
+  "pembelian:lihat": ["PEMILIK", "KEUANGAN", "GUDANG"],
   "pembelian:buat": ["PEMILIK", "KEUANGAN"],
   "pembelian:setujui": ["PEMILIK"],
   "penerimaan:catat": ["PEMILIK", "GUDANG"],

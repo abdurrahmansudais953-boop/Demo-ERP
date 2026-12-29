@@ -1,3 +1,10 @@
+export const PER_HALAMAN = 20;
+
+/** Nomor halaman yang benar-benar ada, meskipun alamatnya diketik sembarangan. */
+export function batasiHalaman(diminta: number, banyak: number, ukuran = PER_HALAMAN): number {
+  return Math.min(diminta, Math.max(1, Math.ceil(banyak / ukuran)));
+}
+
 export type ParameterAlamat = Record<string, string | string[] | undefined>;
 
 export function satu(nilai: string | string[] | undefined): string | undefined {

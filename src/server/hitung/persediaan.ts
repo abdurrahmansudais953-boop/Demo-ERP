@@ -27,10 +27,12 @@ export function barangMasuk(awal: Persediaan, jumlah: number, nilaiMasuk: bigint
 /**
  * Nilai yang keluar dihitung dari nilai total, bukan dari harga rata-rata yang
  * sudah dibulatkan. Dengan begitu nilai persediaan tepat nol saat stok habis.
+ * nilaiAsli dipakai saat membatalkan penerimaan, supaya harga rata-rata kembali seperti semula.
  */
-export function barangKeluar(awal: Persediaan, jumlah: number): Persediaan & { nilaiKeluar: bigint } {
+export function barangKeluar(awal: Persediaan, jumlah: number, nilaiAsli?: bigint): Persediaan & { nilaiKeluar: bigint } {
   pastikanJumlah(jumlah);
   if (jumlah > awal.jumlah) throw new Error("Stok tidak cukup");
-  const nilaiKeluar = bagiBulat(awal.nilai * BigInt(jumlah), BigInt(awal.jumlah));
+  const rata = bagiBulat(awal.nilai * BigInt(jumlah), BigInt(awal.jumlah));
+  const nilaiKeluar = jumlah === awal.jumlah ? awal.nilai : nilaiAsli !== undefined && nilaiAsli <= awal.nilai ? nilaiAsli : rata;
   return { jumlah: awal.jumlah - jumlah, nilai: awal.nilai - nilaiKeluar, nilaiKeluar };
 }

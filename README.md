@@ -7,7 +7,7 @@ Dibuat oleh Abdurrohman Sudaisi, Lead Software Engineer.
 
 ## Fitur yang sudah ada
 
-Pengerjaan dibagi lima tahap. Yang sudah selesai baru Tahap 1 dan 2:
+Pengerjaan dibagi lima tahap. Yang sudah selesai Tahap 1 sampai 3:
 
 - Login dengan kata sandi, dibatasi 5 kali gagal lalu menunggu 15 menit
 - Tombol masuk cepat untuk empat peran, hanya bila `DEMO_MODE=true`
@@ -21,12 +21,20 @@ Pengerjaan dibagi lima tahap. Yang sudah selesai baru Tahap 1 dan 2:
 - Membatalkan catatan lewat catatan pembalik, tanpa menghapus catatan aslinya
 - Menambah dan mengubah data barang (Pemilik)
 - Ringkasan isi dua gudang. Harga pokok dan nilai persediaan hanya terlihat oleh Pemilik dan Keuangan
+- Penawaran ke pelanggan, bisa disimpan sebagai draf, dibuka di WhatsApp dengan teks terisi, dan dijadikan pesanan
+- Pesanan penjualan menyisihkan stok. Kalau stok kurang, pesanan ditahan dan alasannya ditulis
+- Surat jalan untuk sebagian atau seluruh pesanan. Stok berkurang saat surat jalan disahkan
+- Tagihan dari surat jalan, dengan pajak dan jatuh tempo per pelanggan (Pemilik dan Keuangan)
+- Pesanan ke pemasok. Nilai di atas batas di Pengaturan menunggu persetujuan Pemilik
+- Penerimaan barang sebagian atau penuh. Stok, harga pokok rata-rata, dan utang ikut tercatat
+- Dokumen yang sudah disahkan hanya bisa dibatalkan dengan alasan, lewat catatan pembalik
+- Data pelanggan dan pemasok. Kontak, telepon, dan alamat dienkripsi
+- Gudang melihat pembelian tanpa harga
 - Data contoh 90 hari yang tanggalnya mengikuti hari ini
 
 ## Belum ada
 
-- Tahap 3: halaman pembelian dan penjualan sampai tagihan
-- Tahap 4: stok opname, piutang, laporan, cetak
+- Tahap 4: stok opname, mencatat pembayaran, umur piutang dan utang, kas, laporan, cetak
 - Tahap 5: Tempat Sampah, halaman Log Aktivitas, tombol kembalikan data awal, tes alur demo
 
 ## Menjalankan di komputer sendiri

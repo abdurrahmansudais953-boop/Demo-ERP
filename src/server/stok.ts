@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { JenisPergerakan } from "@/generated/prisma/enums";
 import { formatAngka } from "@/lib/format";
 import type { HasilAksi } from "@/lib/hasil-aksi";
-import type { Transaksi } from "./db";
+import { db, type Transaksi } from "./db";
 import { barangKeluar, barangMasuk, hargaPokok } from "./hitung/persediaan";
 import { GalatPengguna, jalankan, type Pelaku } from "./jalankan";
 import { catatLog } from "./log";
@@ -30,6 +30,8 @@ type Gerakan = {
   jumlah: number;
   /** Nilai barang masuk. Bila kosong, dipakai harga pokok yang berlaku. */
   nilaiMasuk?: bigint;
+  /** Nilai asli barang yang dikeluarkan kembali saat penerimaan dibatalkan. */
+  nilaiKeluar?: bigint;
   sumber: { jenis: string; id?: string; nomor: string };
   catatan?: string;
   pembalik?: boolean;
@@ -59,7 +61,7 @@ export async function catatGerakan(tx: Transaksi, g: Gerakan) {
     if (sisaGudang < 0) {
       throw new GalatPengguna(`Stok ${barang.nama} di ${saldo?.gudang.nama ?? "gudang ini"} tinggal ${formatAngka(saldo?.jumlah ?? 0)} ${barang.satuan}.`);
     }
-    const { nilaiKeluar, ...sisa } = barangKeluar(isi, -g.jumlah);
+    const { nilaiKeluar, ...sisa } = barangKeluar(isi, -g.jumlah, g.nilaiKeluar);
     nilai = -nilaiKeluar;
     sesudah = sisa;
   }
@@ -89,6 +91,32 @@ export async function catatGerakan(tx: Transaksi, g: Gerakan) {
     },
   });
   return { nama: barang.nama, satuan: barang.satuan, sisaGudang, sisaTotal: sesudah.jumlah, nilai };
+}
+
+type BarisStok = { barangId: string; jumlah: number };
+
+/** Barang yang stok bebasnya tidak cukup di gudang itu. Barang harus sudah dikunci. */
+export async function cekKekurangan(tx: Transaksi, gudangId: string, baris: BarisStok[]): Promise<string[]> {
+  const barang = await tx.barang.findMany({
+    where: { id: { in: baris.map((b) => b.barangId) } },
+    select: { id: true, nama: true, satuan: true, saldo: { where: { gudangId } } },
+  });
+  return baris.flatMap(({ barangId, jumlah }) => {
+    const b = barang.find((x) => x.id === barangId);
+    const saldo = b?.saldo[0];
+    const bebas = Math.max((saldo?.jumlah ?? 0) - (saldo?.dipesan ?? 0), 0);
+    if (!b || jumlah <= bebas) return [];
+    return [`${b.nama} kurang ${formatAngka(jumlah - bebas)} ${b.satuan} (diminta ${formatAngka(jumlah)}, tersedia ${formatAngka(bebas)})`];
+  });
+}
+
+/** Menahan stok untuk pesanan, atau melepasnya bila arahnya -1. Barang harus sudah dikunci. */
+export async function ubahDipesan(tx: Transaksi, gudangId: string, baris: BarisStok[], arah: 1 | -1): Promise<void> {
+  for (const { barangId, jumlah } of baris) {
+    if (jumlah > 0) {
+      await tx.saldoStok.update({ where: { barangId_gudangId: { barangId, gudangId } }, data: { dipesan: { increment: jumlah * arah } } });
+    }
+  }
 }
 
 /** Stok yang sudah dipesan pelanggan tidak boleh diambil lewat pencatatan manual. */
@@ -211,4 +239,10 @@ export function batalkanPergerakan(pelaku: Pelaku | null, masukan: unknown): Pro
     });
     return `${nomor} dibatalkan. Stok sudah dikembalikan seperti sebelum dicatat.`;
   });
+}
+
+/** Jumlah fisik di satu gudang, untuk memperlihatkan akibat sebuah dokumen sebelum disahkan. */
+export async function saldoDiGudang(gudangId: string, barangId: string[]): Promise<Record<string, number>> {
+  const saldo = await db().saldoStok.findMany({ where: { gudangId, barangId: { in: barangId } }, select: { barangId: true, jumlah: true } });
+  return Object.fromEntries(saldo.map((s) => [s.barangId, s.jumlah]));
 }

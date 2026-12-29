@@ -1,16 +1,36 @@
 import { type KelompokMenu, type Menu, Navigasi } from "@/components/navigasi";
+import type { Peran } from "@/generated/prisma/enums";
 import { LABEL_PERAN } from "@/lib/label";
 import { boleh, type Izin } from "@/server/hak-akses";
 import { wajibMasuk } from "@/server/sesi";
 import { namaUsaha } from "@/server/usaha";
 
-const MENU: { judul?: string; isi: (Menu & { izin?: Izin })[] }[] = [
-  { isi: [{ alamat: "/", nama: "Ringkasan", ikon: "ringkasan", utama: true }] },
+type IsiMenu = Omit<Menu, "utama"> & { izin?: Izin; /** Peran yang melihatnya di bilah bawah HP. */ bilah?: Peran[] };
+
+const MENU: { judul?: string; isi: IsiMenu[] }[] = [
+  { isi: [{ alamat: "/", nama: "Ringkasan", ikon: "ringkasan", bilah: ["PEMILIK", "GUDANG", "PENJUALAN", "KEUANGAN"] }] },
+  {
+    judul: "Penjualan",
+    isi: [
+      { alamat: "/penawaran", nama: "Penawaran", ikon: "penawaran", izin: "penjualan:lihat", bilah: ["PENJUALAN"] },
+      { alamat: "/pesanan", nama: "Pesanan", ikon: "pesanan", izin: "penjualan:lihat", bilah: ["PEMILIK", "PENJUALAN"] },
+      { alamat: "/surat-jalan", nama: "Surat jalan", ikon: "suratJalan", izin: "penjualan:lihat" },
+      { alamat: "/tagihan", nama: "Tagihan", ikon: "tagihan", izin: "tagihan:lihat", bilah: ["KEUANGAN"] },
+      { alamat: "/pelanggan", nama: "Pelanggan", ikon: "pelanggan", izin: "penjualan:lihat" },
+    ],
+  },
+  {
+    judul: "Pembelian",
+    isi: [
+      { alamat: "/pembelian", nama: "Pembelian", ikon: "pembelian", izin: "pembelian:lihat", bilah: ["PEMILIK", "GUDANG", "KEUANGAN"] },
+      { alamat: "/pemasok", nama: "Pemasok", ikon: "pemasok", izin: "pembelian:buat" },
+    ],
+  },
   {
     judul: "Stok",
     isi: [
-      { alamat: "/barang", nama: "Barang", ikon: "barang", utama: true, izin: "stok:lihat" },
-      { alamat: "/pergerakan", nama: "Pergerakan", ikon: "pergerakan", utama: true, izin: "stok:lihat" },
+      { alamat: "/barang", nama: "Barang", ikon: "barang", izin: "stok:lihat", bilah: ["PEMILIK", "GUDANG", "PENJUALAN"] },
+      { alamat: "/pergerakan", nama: "Pergerakan", ikon: "pergerakan", izin: "stok:lihat", bilah: ["GUDANG"] },
       { alamat: "/gudang", nama: "Gudang", ikon: "gudang", izin: "stok:lihat" },
     ],
   },
@@ -21,7 +41,7 @@ export default async function TataLetakAplikasi({ children }: LayoutProps<"/">) 
   const pengguna = await wajibMasuk();
   const menu: KelompokMenu[] = MENU.map(({ judul, isi }) => ({
     judul,
-    isi: isi.filter((m) => !m.izin || boleh(pengguna.peran, m.izin)).map(({ alamat, nama, ikon, utama }) => ({ alamat, nama, ikon, utama })),
+    isi: isi.filter((m) => !m.izin || boleh(pengguna.peran, m.izin)).map(({ alamat, nama, ikon, bilah }) => ({ alamat, nama, ikon, utama: bilah?.includes(pengguna.peran) })),
   })).filter((k) => k.isi.length > 0);
   return (
     <div className="flex flex-1 flex-col lg:flex-row">

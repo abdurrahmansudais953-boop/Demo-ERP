@@ -7,11 +7,11 @@ import { KepalaHalaman } from "@/components/halaman";
 import { PembagiHalaman } from "@/components/pembagi-halaman";
 import { JumlahGerak } from "@/components/sel-stok";
 import { type Kolom, Rincian, Tabel } from "@/components/tabel";
-import { nomorHalaman, satu, susunAlamat } from "@/lib/alamat";
+import { PER_HALAMAN, nomorHalaman, satu, susunAlamat } from "@/lib/alamat";
 import { formatAngka, formatRupiah } from "@/lib/format";
 import { labelSumber } from "@/lib/label";
 import { formatJam, formatTanggal, formatTanggalKalender } from "@/lib/tanggal";
-import { ambilBarang, kartuStok, PER_HALAMAN, riwayatSisa } from "@/server/barang";
+import { ambilBarang, kartuStok, riwayatSisa } from "@/server/barang";
 import { boleh } from "@/server/hak-akses";
 import { wajibIzin } from "@/server/sesi";
 
