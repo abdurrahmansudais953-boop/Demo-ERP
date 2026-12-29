@@ -1,12 +1,18 @@
 import "server-only";
 import type { Peran } from "@/generated/prisma/enums";
-import { awalBulanWib, tanggalWib } from "@/lib/tanggal";
+import { awalBulanWib, awalHariWib, HARI_MS, tanggalWib } from "@/lib/tanggal";
+import { daftarPergerakan } from "./barang";
 import { db } from "./db";
 import { boleh } from "./hak-akses";
 
+const HARI_GRAFIK = 30;
+const BANYAK_PERGERAKAN = 6;
+
 /** Data yang tidak boleh dilihat peran tersebut tidak diambil sama sekali. */
 export async function ambilRingkasan(peran: Peran, sekarang = new Date()) {
-  const [stokMenipis, pembelianMenunggu, opnameMenunggu, tagihanLewat, penjualan] = await Promise.all([
+  const awalBulan = awalBulanWib(sekarang);
+  const awalGrafik = new Date(awalHariWib(sekarang).getTime() - (HARI_GRAFIK - 1) * HARI_MS);
+  const [stokMenipis, pembelianMenunggu, opnameMenunggu, tagihanLewat, pengiriman, pergerakan] = await Promise.all([
     db().$queryRaw<{ id: string; kode: string; nama: string; satuan: string; stokMinimum: number; jumlah: number }[]>`
       SELECT b."id", b."kode", b."nama", b."satuan", b."stokMinimum", COALESCE(SUM(s."jumlah"), 0)::int AS "jumlah"
       FROM "barang" b LEFT JOIN "saldo_stok" s ON s."barangId" = b."id"
@@ -37,7 +43,7 @@ export async function ambilRingkasan(peran: Peran, sekarang = new Date()) {
       : null,
     boleh(peran, "penjualan:lihat")
       ? db().suratJalan.findMany({
-          where: { status: "DISAHKAN", tanggal: { gte: awalBulanWib(sekarang) } },
+          where: { status: "DISAHKAN", tanggal: { gte: awalBulan < awalGrafik ? awalBulan : awalGrafik } },
           select: {
             id: true,
             nomor: true,
@@ -48,18 +54,29 @@ export async function ambilRingkasan(peran: Peran, sekarang = new Date()) {
           orderBy: { tanggal: "desc" },
         })
       : null,
+    daftarPergerakan({ halaman: 1 }, BANYAK_PERGERAKAN),
   ]);
+
+  const terkirim =
+    pengiriman?.map(({ item, pesananJual, ...s }) => ({
+      ...s,
+      pelanggan: pesananJual.pelanggan.nama,
+      nilai: item.reduce((n, i) => n + BigInt(i.jumlah) * i.harga, 0n),
+    })) ?? null;
 
   return {
     stokMenipis,
     pembelianMenunggu,
     opnameMenunggu,
     tagihanLewat: tagihanLewat?.map(({ total, dibayar, ...t }) => ({ ...t, sisa: total - dibayar })) ?? null,
-    penjualan:
-      penjualan?.map(({ item, pesananJual, ...s }) => ({
-        ...s,
-        pelanggan: pesananJual.pelanggan.nama,
-        nilai: item.reduce((n, i) => n + BigInt(i.jumlah) * i.harga, 0n),
-      })) ?? null,
+    pergerakanTerakhir: pergerakan.baris,
+    penjualan: terkirim?.filter((t) => t.tanggal >= awalBulan) ?? null,
+    penjualanHarian:
+      terkirim &&
+      Array.from({ length: HARI_GRAFIK }, (_, i) => {
+        const awal = awalGrafik.getTime() + i * HARI_MS;
+        const hariItu = terkirim.filter((t) => t.tanggal.getTime() >= awal && t.tanggal.getTime() < awal + HARI_MS);
+        return { tanggal: new Date(awal), nilai: hariItu.reduce((n, t) => n + t.nilai, 0n) };
+      }),
   };
 }

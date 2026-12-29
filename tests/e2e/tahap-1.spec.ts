@@ -1,32 +1,5 @@
-import { expect, type Page, test as dasar } from "@playwright/test";
-
-const test = dasar.extend<{ tanpaGalat: void }>({
-  tanpaGalat: [
-    async ({ page }, pakai) => {
-      const galat: string[] = [];
-      page.on("console", (m) => m.type() === "error" && galat.push(m.text()));
-      page.on("pageerror", (e) => galat.push(e.message));
-      await pakai();
-      expect(galat).toEqual([]);
-    },
-    { auto: true },
-  ],
-});
-
-async function masukSebagai(page: Page, peran: string) {
-  await page.goto("/masuk");
-  await page.getByRole("button", { name: new RegExp(`^${peran}`) }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Ringkasan" })).toBeVisible();
-}
-
-async function pastikanTidakMelebar(page: Page) {
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
-}
-
-async function bukaMenu(page: Page) {
-  const tombol = page.getByRole("button", { name: "Menu", exact: true });
-  if (await tombol.isVisible()) await tombol.click();
-}
+import { expect } from "@playwright/test";
+import { bukaMenu, masukSebagai, pastikanTidakMelebar, test } from "./bantu";
 
 const TAMPIL: Record<string, string[]> = {
   Pemilik: ["Barang hampir habis", "Tagihan lewat jatuh tempo", "Pesanan menunggu persetujuan", "Opname menunggu persetujuan", "Penjualan bulan ini"],
@@ -38,15 +11,20 @@ const TAMPIL: Record<string, string[]> = {
 for (const [peran, angka] of Object.entries(TAMPIL)) {
   test(`${peran} melihat ringkasan sesuai perannya`, async ({ page }) => {
     await masukSebagai(page, peran);
-    await expect(page.locator("main a[href^='#']")).toHaveText(angka.map((a) => new RegExp(a)));
+    await expect(page.locator("main header + div a")).toHaveText(angka.map((a) => new RegExp(a)));
     await pastikanTidakMelebar(page);
 
     for (const label of angka.filter((a) => a !== "Penjualan bulan ini")) {
       const tautan = page.getByRole("link", { name: new RegExp(label) });
       const nilai = Number((await tautan.innerText()).replace(/\D/g, ""));
       await tautan.click();
-      const tujuan = new URL(page.url()).hash;
-      await expect(page.locator(`${tujuan} tbody tr`)).toHaveCount(nilai);
+      if (label === "Barang hampir habis") {
+        await expect(page.getByRole("heading", { level: 1 })).toHaveText("Barang");
+        await expect(page.locator("tbody tr")).toHaveCount(nilai);
+        await page.goto("/");
+      } else {
+        await expect(page.locator(`${await tautan.getAttribute("href")} tbody tr`)).toHaveCount(nilai);
+      }
     }
 
     await bukaMenu(page);
@@ -84,7 +62,7 @@ test("peran lain tidak bisa membuka atau menyimpan Pengaturan", async ({ page, b
     page.waitForRequest((r) => r.method() === "POST" && r.url().endsWith("/pengaturan")),
     page.getByRole("button", { name: "Simpan pengaturan" }).click(),
   ]);
-  await expect(page.getByRole("status")).toHaveText("Pengaturan disimpan.");
+  await expect(page.getByText("Pengaturan disimpan.")).toBeVisible();
   await pastikanTidakMelebar(page);
 
   // Permintaan simpan milik Pemilik dikirim ulang dengan sesi Gudang
@@ -95,7 +73,7 @@ test("peran lain tidak bisa membuka atau menyimpan Pengaturan", async ({ page, b
   const isi = (permintaan.postData() ?? "").replaceAll(/(jatuhTempoHari"\r\n\r\n)\d+/g, "$199");
   expect(isi).toContain("99");
   const jawaban = await lain.request.post("/pengaturan", {
-    headers: { "next-action": kepala["next-action"] ?? "", "content-type": kepala["content-type"] ?? "", accept: "text/x-component", origin: "http://localhost:3100" },
+    headers: { "next-action": kepala["next-action"] ?? "", "content-type": kepala["content-type"] ?? "", accept: "text/x-component", origin: new URL(page.url()).origin },
     data: isi,
     maxRedirects: 0,
   });

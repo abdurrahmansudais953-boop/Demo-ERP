@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { KepalaHalaman } from "@/components/halaman";
 import { formatPersen, formatRupiah } from "@/lib/format";
 import { db } from "@/server/db";
 import { wajibIzin } from "@/server/sesi";
@@ -10,8 +11,8 @@ export default async function HalamanPengaturan() {
   await wajibIzin("pengaturan:ubah");
   const p = await db().pengaturan.findUniqueOrThrow({ where: { id: 1 } });
   return (
-    <main className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-8 sm:py-8">
-      <h1 className="text-2xl font-semibold">Pengaturan</h1>
+    <main className="halaman">
+      <KepalaHalaman judul="Pengaturan" keterangan="Berlaku untuk dokumen yang dibuat setelah disimpan." />
       <FormulirPengaturan
         isi={{
           namaUsaha: p.namaUsaha,

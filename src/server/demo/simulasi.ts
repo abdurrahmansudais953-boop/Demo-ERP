@@ -19,7 +19,8 @@ import {
 const BENIH = 20_240_817;
 const HARI_AWAL = -95;
 const HARI_TRANSAKSI = -90;
-const JUMLAH_DI_BAWAH_MINIMUM = 6;
+/** Seberapa jauh stok minimum di atas sisa stok, dari yang paling kritis. Enam barang. */
+const JARAK_DARI_MINIMUM = [1.6, 0.9, 0.55, 0.35, 0.2, 0.1];
 /** Umur tunggakan (hari) untuk 5 tagihan yang lewat jatuh tempo. */
 const RENTANG_TUNGGAKAN: [number, number][] = [
   [61, 90],
@@ -459,11 +460,15 @@ export function buatDataContoh(sekarang: Date) {
     .map((b) => ({ b, t: ambil(b.id) }))
     .filter(({ t }) => t.isi.jumlah >= 4)
     .sort((x, y) => x.t.isi.jumlah / x.b.stokMinimum - y.t.isi.jumlah / y.b.stokMinimum || (x.b.kode < y.b.kode ? -1 : 1));
-  const kritis = new Set(urutKritis.slice(0, JUMLAH_DI_BAWAH_MINIMUM).map(({ b }) => b.id));
+  const kritis = new Map(urutKritis.slice(0, JARAK_DARI_MINIMUM.length).map(({ b }, i) => [b.id, JARAK_DARI_MINIMUM[i] ?? 0]));
   const stokMinimum = new Map(
     BARANG_CONTOH.map((b) => {
       const { jumlah } = ambil(b.id).isi;
-      if (kritis.has(b.id)) return [b.id, Math.max(b.stokMinimum, jumlah + Math.ceil(jumlah * 0.25))];
+      const jarak = kritis.get(b.id);
+      if (jarak !== undefined) {
+        const minimum = Math.max(b.stokMinimum, jumlah + Math.ceil(jumlah * jarak));
+        return [b.id, minimum < 20 ? minimum : Math.ceil(minimum / 5) * 5];
+      }
       return [b.id, jumlah < b.stokMinimum ? Math.floor(jumlah * 0.8) : b.stokMinimum];
     }),
   );

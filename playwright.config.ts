@@ -1,7 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 import { lingkunganE2e } from "./tests/lingkungan";
 
-const PORT = 3100;
+// Port dan E2E_DATABASE_URL bisa diganti supaya dua layar dites bersamaan
+const PORT = Number(process.env.PORT_E2E || 3100);
 // Opsional: pakai Chromium yang sudah terpasang di komputer
 const executablePath = process.env.JALUR_CHROMIUM || undefined;
 

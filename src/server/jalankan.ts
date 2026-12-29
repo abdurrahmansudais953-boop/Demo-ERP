@@ -6,9 +6,17 @@ import { db, type Transaksi } from "./db";
 import { boleh, type Izin } from "./hak-akses";
 
 /** Kesalahan yang pesannya aman dan berguna untuk ditampilkan ke pengguna. */
-export class GalatPengguna extends Error {}
+export class GalatPengguna extends Error {
+  constructor(
+    pesan: string,
+    /** Pesan per kolom isian, bila kesalahannya milik kolom tertentu. */
+    readonly galat?: Record<string, string>,
+  ) {
+    super(pesan);
+  }
+}
 
-type Pelaku = { id: string; nama: string; peran: Peran };
+export type Pelaku = { id: string; nama: string; peran: Peran };
 
 /**
  * Pintu tunggal untuk semua perubahan data: periksa hak akses, validasi masukan,
@@ -19,7 +27,7 @@ export async function jalankan<S extends z.ZodType>(
   izin: Izin,
   skema: S,
   masukan: unknown,
-  kerja: (tx: Transaksi, data: z.output<S>, pelaku: Pelaku) => Promise<string>,
+  kerja: (tx: Transaksi, data: z.output<S>, pelaku: Pelaku) => Promise<string | { pesan: string; tujuan: string }>,
 ): Promise<HasilAksi> {
   if (!pelaku) return { ok: false, pesan: "Sesi Anda sudah berakhir. Silakan masuk lagi." };
   if (!boleh(pelaku.peran, izin)) return { ok: false, pesan: "Peran Anda tidak boleh melakukan tindakan ini." };
@@ -32,10 +40,10 @@ export async function jalankan<S extends z.ZodType>(
   }
 
   try {
-    const pesan = await db().$transaction((tx) => kerja(tx, periksa.data, pelaku), { timeout: 20_000 });
-    return { ok: true, pesan };
+    const hasil = await db().$transaction((tx) => kerja(tx, periksa.data, pelaku), { timeout: 20_000 });
+    return typeof hasil === "string" ? { ok: true, pesan: hasil } : { ok: true, ...hasil };
   } catch (galat) {
-    if (galat instanceof GalatPengguna) return { ok: false, pesan: galat.message };
+    if (galat instanceof GalatPengguna) return { ok: false, pesan: galat.message, galat: galat.galat };
     console.error("Aksi gagal", galat);
     return { ok: false, pesan: "Data gagal disimpan dan tidak ada yang berubah. Coba lagi." };
   }

@@ -38,8 +38,8 @@ export function formatTanggal(waktu: Date): string {
   return formatTanggalKalender(tanggalWib(waktu));
 }
 
-export function formatWaktu(waktu: Date): string {
-  const jam = new Intl.DateTimeFormat("en-GB", {
+export function formatJam(waktu: Date): string {
+  return new Intl.DateTimeFormat("en-GB", {
     timeZone: ZONA,
     hour: "2-digit",
     minute: "2-digit",
@@ -47,5 +47,8 @@ export function formatWaktu(waktu: Date): string {
   })
     .format(waktu)
     .replace(":", ".");
-  return `${formatTanggal(waktu)}, ${jam} WIB`;
+}
+
+export function formatWaktu(waktu: Date): string {
+  return `${formatTanggal(waktu)}, ${formatJam(waktu)} WIB`;
 }

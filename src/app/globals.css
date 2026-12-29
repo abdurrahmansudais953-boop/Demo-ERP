@@ -12,6 +12,7 @@
   --color-tepi: #7c8798;
   --color-teks: #1b2330;
   --color-redup: #525d6e;
+  --color-lintasan: #e6e9ef;
 }
 
 @layer base {
@@ -26,19 +27,50 @@
   summary {
     cursor: pointer;
   }
+  button:disabled {
+    cursor: not-allowed;
+  }
   section[id] {
     scroll-margin-top: 1.5rem;
+  }
+  dialog::backdrop {
+    background: rgb(20 30 48 / 0.45);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    dialog[open] {
+      animation: muncul 160ms ease-out;
+    }
+    @keyframes muncul {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+    }
   }
 }
 
 @layer components {
   .tombol-utama {
-    @apply inline-flex min-h-11 items-center justify-center rounded-md px-4 font-medium bg-biru text-white hover:bg-biru-tua disabled:bg-redup;
+    @apply inline-flex min-h-11 items-center justify-center rounded-md px-4 font-medium bg-biru text-white transition-colors hover:bg-biru-tua active:bg-biru-tua disabled:bg-redup;
   }
   .tombol-biasa {
-    @apply inline-flex min-h-11 items-center justify-center rounded-md px-4 font-medium border border-tepi bg-white text-teks hover:bg-dasar disabled:text-redup;
+    @apply inline-flex min-h-11 items-center justify-center rounded-md px-4 font-medium border border-tepi bg-white text-teks transition-colors hover:bg-biru-muda active:bg-biru-muda disabled:text-redup;
   }
   .isian {
     @apply block min-h-11 w-full rounded-md border border-tepi bg-white px-3 text-base aria-invalid:border-merah;
+  }
+  select.isian {
+    @apply appearance-none pr-10;
+    background: white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23525d6e' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 8 4 4 4-4'/%3E%3C/svg%3E")
+      no-repeat right 0.75rem center / 1.25rem;
+  }
+  .kotak {
+    @apply rounded-lg border border-garis bg-white;
+  }
+  .tautan {
+    @apply font-medium text-biru underline decoration-biru/30 underline-offset-4 hover:decoration-biru;
+  }
+  .halaman {
+    @apply mx-auto w-full max-w-6xl px-4 pt-6 pb-10 sm:px-8 sm:pt-8;
   }
 }

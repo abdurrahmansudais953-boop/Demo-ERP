@@ -7,18 +7,24 @@ Dibuat oleh Abdurrohman Sudaisi, Lead Software Engineer.
 
 ## Fitur yang sudah ada
 
-Pengerjaan dibagi lima tahap. Yang sudah selesai baru Tahap 1:
+Pengerjaan dibagi lima tahap. Yang sudah selesai baru Tahap 1 dan 2:
 
 - Login dengan kata sandi, dibatasi 5 kali gagal lalu menunggu 15 menit
 - Tombol masuk cepat untuk empat peran, hanya bila `DEMO_MODE=true`
 - Empat peran: Pemilik, Gudang, Penjualan, Keuangan. Hak akses diperiksa di server
-- Ringkasan: barang hampir habis, tagihan lewat jatuh tempo, persetujuan yang menunggu, penjualan bulan ini
+- Ringkasan: barang hampir habis, tagihan lewat jatuh tempo, persetujuan yang menunggu, penjualan bulan ini,
+  grafik penjualan 30 hari, dan pergerakan stok terakhir
 - Pengaturan usaha, pajak, dan batas persetujuan pembelian (Pemilik)
+- Daftar barang dengan pencarian, saringan, dan batang stok terhadap stok minimum
+- Kartu stok per barang: tanggal, jenis, jumlah, sisa, pencatat, dan grafik sisa stok 90 hari
+- Mencatat barang masuk, keluar, dan pindah gudang (Pemilik dan Gudang). Jumlah stok tidak pernah diketik langsung
+- Membatalkan catatan lewat catatan pembalik, tanpa menghapus catatan aslinya
+- Menambah dan mengubah data barang (Pemilik)
+- Ringkasan isi dua gudang. Harga pokok dan nilai persediaan hanya terlihat oleh Pemilik dan Keuangan
 - Data contoh 90 hari yang tanggalnya mengikuti hari ini
 
 ## Belum ada
 
-- Tahap 2: halaman barang, gudang, pergerakan stok, kartu stok
 - Tahap 3: halaman pembelian dan penjualan sampai tagihan
 - Tahap 4: stok opname, piutang, laporan, cetak
 - Tahap 5: Tempat Sampah, halaman Log Aktivitas, tombol kembalikan data awal, tes alur demo
@@ -80,7 +86,7 @@ npm run test:e2e
 `npm test` dan `npm run test:e2e` memerlukan dua database terpisah yang namanya berakhiran
 `_test` dan `_e2e`, karena isinya dihapus setiap kali tes berjalan. Alamatnya bisa diatur lewat
 `TEST_DATABASE_URL` dan `E2E_DATABASE_URL`. Sebelum tes browser yang pertama, jalankan
-`npx playwright install chromium`.
+`npx playwright install chromium`. Tes browser memakai port 3100, bisa diganti lewat `PORT_E2E`.
 
 ## Deploy ke Vercel
 

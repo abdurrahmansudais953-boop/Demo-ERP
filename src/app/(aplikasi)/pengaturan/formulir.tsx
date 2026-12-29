@@ -1,7 +1,7 @@
 "use client";
 
-import { startTransition, useActionState } from "react";
 import { Isian } from "@/components/isian";
+import { useFormulir } from "@/components/use-formulir";
 import { ubahPengaturan } from "./aksi";
 
 type Isi = {
@@ -15,24 +15,14 @@ type Isi = {
 };
 
 export function FormulirPengaturan({ isi }: { isi: Isi }) {
-  const [hasil, kirim, menunggu] = useActionState(ubahPengaturan, null);
-  const galat = hasil?.galat ?? {};
+  const { hasil, galat, menunggu, atributFormulir } = useFormulir(ubahPengaturan);
   return (
-    <form
-      // onSubmit dipakai, bukan action, supaya isian tidak dikosongkan saat ada yang salah
-      onSubmit={(e) => {
-        e.preventDefault();
-        const data = new FormData(e.currentTarget);
-        startTransition(() => kirim(data));
-      }}
-      className="mt-6 max-w-xl space-y-8"
-      noValidate
-    >
+    <form {...atributFormulir} className="max-w-xl space-y-8">
       <fieldset className="space-y-4">
         <legend className="mb-3 text-lg font-semibold">Usaha</legend>
-        <Isian nama="namaUsaha" label="Nama usaha" defaultValue={isi.namaUsaha} galat={galat.namaUsaha} />
-        <Isian nama="alamatUsaha" label="Alamat" defaultValue={isi.alamatUsaha} galat={galat.alamatUsaha} />
-        <Isian nama="teleponUsaha" label="Telepon" type="tel" defaultValue={isi.teleponUsaha} galat={galat.teleponUsaha} />
+        <Isian nama="namaUsaha" label="Nama usaha" defaultValue={isi.namaUsaha} galat={galat("namaUsaha")} />
+        <Isian nama="alamatUsaha" label="Alamat" defaultValue={isi.alamatUsaha} galat={galat("alamatUsaha")} />
+        <Isian nama="teleponUsaha" label="Telepon" type="tel" defaultValue={isi.teleponUsaha} galat={galat("teleponUsaha")} />
       </fieldset>
       <fieldset className="space-y-4">
         <legend className="mb-3 text-lg font-semibold">Pajak</legend>
@@ -40,12 +30,12 @@ export function FormulirPengaturan({ isi }: { isi: Isi }) {
           <input type="checkbox" name="pajakAktif" defaultChecked={isi.pajakAktif} className="size-5 accent-biru" />
           Tambahkan pajak di dokumen baru
         </label>
-        <Isian nama="pajakPersen" label="Tarif pajak (%)" inputMode="decimal" defaultValue={isi.pajakPersen} galat={galat.pajakPersen} petunjuk="Dokumen yang sudah dibuat tetap memakai tarif lama." className="max-w-32 text-right tabular-nums" />
+        <Isian nama="pajakPersen" label="Tarif pajak (%)" inputMode="decimal" defaultValue={isi.pajakPersen} galat={galat("pajakPersen")} petunjuk="Dokumen yang sudah dibuat tetap memakai tarif lama." className="max-w-32 text-right tabular-nums" />
       </fieldset>
       <fieldset className="space-y-4">
         <legend className="mb-3 text-lg font-semibold">Persetujuan dan jatuh tempo</legend>
-        <Isian nama="batasPersetujuanBeli" label="Batas persetujuan pembelian (Rp)" inputMode="numeric" defaultValue={isi.batasPersetujuanBeli} galat={galat.batasPersetujuanBeli} petunjuk="Pesanan ke pemasok di atas nilai ini harus disetujui Pemilik." className="max-w-56 text-right tabular-nums" />
-        <Isian nama="jatuhTempoHari" label="Jatuh tempo bawaan (hari)" inputMode="numeric" defaultValue={isi.jatuhTempoHari} galat={galat.jatuhTempoHari} className="max-w-32 text-right tabular-nums" />
+        <Isian nama="batasPersetujuanBeli" label="Batas persetujuan pembelian (Rp)" inputMode="numeric" defaultValue={isi.batasPersetujuanBeli} galat={galat("batasPersetujuanBeli")} petunjuk="Pesanan ke pemasok di atas nilai ini harus disetujui Pemilik." className="max-w-56 text-right tabular-nums" />
+        <Isian nama="jatuhTempoHari" label="Jatuh tempo bawaan (hari)" inputMode="numeric" defaultValue={isi.jatuhTempoHari} galat={galat("jatuhTempoHari")} className="max-w-32 text-right tabular-nums" />
       </fieldset>
       <div className="flex flex-wrap items-center gap-4">
         <button type="submit" disabled={menunggu} className="tombol-utama">{menunggu ? "Menyimpan..." : "Simpan pengaturan"}</button>
